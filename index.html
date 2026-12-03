@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07100c">
+<title>Connect Poker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#07100c;--felt:#0e2a1f;--gold:#cfa84e;--ink:#f1ece0;--mut:#8fa598;--grn:#1f8a4f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;overflow:hidden;overscroll-behavior:none}
+button,select,input{font:inherit}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.scr.on{display:flex}
+#splash{background:#000;align-items:center;justify-content:center;text-align:center;z-index:50}
+#splash p{opacity:0;margin:8px 20px;transition:opacity 1.2s}
+#splash p.in{opacity:1}
+#s1{font-size:1.15rem;letter-spacing:.06em;color:#d9d3c3}#s2{font-size:1.6rem;color:var(--gold)}
+#login,#ban,#fatal{align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px;background:radial-gradient(ellipse at top,#143a2b,var(--bg) 70%)}
+#fatal{z-index:200}
+#login img{width:110px;border-radius:24px}
+h1{margin:0;font-size:2rem;letter-spacing:.04em;font-weight:700}
+.btn{border:0;border-radius:12px;padding:14px 22px;background:var(--gold);color:#1a1405;font-weight:700;font-size:1rem}
+.btn.g{background:var(--grn);color:#fff}.btn.o{background:#1b2a23;color:var(--ink);border:1px solid #2f4a3d}
+.btn:disabled{opacity:.4}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;min-height:56px;position:relative;z-index:30}
+.ic{background:none;border:0;color:var(--ink);font-size:1.7rem;width:44px;height:44px;line-height:1}
+.dd{position:absolute;top:52px;background:#12201a;border:1px solid #2f4a3d;border-radius:12px;min-width:170px;overflow:hidden;box-shadow:0 10px 30px #000a;z-index:40}
+.dd.l{left:10px}.dd.r{right:10px}
+.dd button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:14px 16px;border-bottom:1px solid #22362c}
+.dd button:last-child{border:0}
+.wrap{flex:1;display:flex;flex-direction:column;gap:14px;justify-content:center;padding:20px;max-width:460px;width:100%;margin:0 auto}
+.card{background:#10211a;border:1px solid #25402f;border-radius:16px;padding:16px}
+.big{font-size:2rem;color:var(--gold)}
+.mut{color:var(--mut);font-size:.9rem}
+input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #2f4a3d;background:#0a1511;color:var(--ink);margin:6px 0 12px}
+#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:80;padding:20px}
+#modal.on{display:flex}
+#mb{background:#12201a;border:1px solid #2f4a3d;border-radius:18px;padding:20px;width:100%;max-width:380px;position:relative;max-height:85vh;overflow:auto}
+#mb h2{margin:0 0 10px;font-size:1.3rem}
+.x{position:absolute;right:8px;top:6px;background:none;border:0;color:var(--ink);font-size:1.5rem;width:40px;height:40px}
+.pl{display:block;width:100%;margin:6px 0;text-align:left}
+#table{flex:1;position:relative;background:radial-gradient(ellipse at center,#14402f 0,var(--felt) 55%,#07100c 100%);overflow:hidden}
+#pot{position:absolute;top:8px;width:100%;text-align:center}
+#turn{text-align:center;font-size:1.05rem;color:var(--gold);padding-top:6px}
+#plist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 10px}
+.pp{font-size:.78rem;padding:4px 9px;border-radius:20px;background:#0006;border:1px solid #2f4a3d}
+.pp.t{border-color:var(--gold);color:var(--gold)}.pp.f{opacity:.45;text-decoration:line-through}
+.tc{position:absolute;margin:-22px 0 0 -22px}
+.tc i{position:absolute;right:-8px;top:-8px;background:#000c;color:var(--gold);font:700 .65rem sans-serif;padding:2px 5px;border-radius:9px;font-style:normal}
+#tray{display:flex;justify-content:space-around;align-items:center;padding:12px 8px 14px;background:linear-gradient(#0000,#000a)}
+#tray .chip{cursor:pointer}#tray.off{opacity:.35;pointer-events:none}
+#sheet{position:fixed;left:0;right:0;bottom:0;background:#12201a;border-top:1px solid #2f4a3d;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s;z-index:60}
+#sheet.on{transform:none}
+#wait,#fold{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:1.2rem}
+#wait{background:#07100ce6;z-index:20}
+#fold{background:#fffffff0;color:#222;font-size:2.4rem;font-weight:700;z-index:5}
+#cd{position:fixed;inset:0;background:#000d;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:70;text-align:center;gap:6px}
+#cd b{font-size:5rem;color:var(--gold)}
+#proc{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:90}
+.spin{width:46px;height:46px;border:4px solid #25402f;border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;border:1px solid #2f4a3d;padding:10px 16px;border-radius:20px;z-index:300;display:none;max-width:85%;text-align:center}
+.gm{border-bottom:1px solid #22362c;padding:10px 0}.gm:last-child{border:0}
+.pos{color:#4fcf87}.neg{color:#e3665f}
+.chip{width:var(--s);height:var(--s);border-radius:50%;position:relative;display:grid;place-items:center;flex:none;background:repeating-conic-gradient(#efeadb 0 15deg,var(--c) 15deg 30deg);box-shadow:0 3px 6px #000a,inset 0 0 0 1.5px #0005}
+.chip::before{content:"";position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff30,#0000 55%),var(--c);border:2px solid #ffffffc0;box-shadow:inset 0 0 7px #000a}
+.chip b{position:relative;color:#fff;font:700 calc(var(--s)*.3)/1 Georgia,serif;text-shadow:0 1px 2px #000a}
+.c10{--c:#1c4f9c}.c25{--c:#1f7a48}.c50{--c:#a3262c}.c100{--c:#1e1e22}
+.scr.on{animation:fin .35s ease}
+@keyframes fin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#mb{animation:pop .25s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.btn{box-shadow:0 4px 14px #0006;transition:transform .12s}.btn:active{transform:scale(.97)}
+.btn:not(.o):not(.g){background:linear-gradient(#e0bd62,#bf9740)}
+.bar{background:linear-gradient(#0c1a14,#07100c);border-bottom:1px solid #1c3025}
+.card{box-shadow:0 6px 20px #0005}
+#table{background:radial-gradient(ellipse at center,#17503b 0,#0f3425 50%,#07140e 100%)}
+#table::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 60px #000b}
+#pot{z-index:2}
+#pot .big{text-shadow:0 0 18px #cfa84e66;display:inline-block}
+#pot .big.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.18)}}
+#zone{position:absolute;left:12px;right:12px;top:84px;bottom:20px;overflow:hidden}
+.tc{position:absolute;margin:-32px 0 0 -32px;width:64px;height:64px;display:grid;place-items:center;filter:drop-shadow(0 6px 4px #0008)}
+.tc i{position:absolute;right:0;top:0}
+.rip{position:absolute;inset:6px;border-radius:50%;border:2px solid #fff8;animation:rip .7s ease-out forwards;pointer-events:none}
+@keyframes rip{from{transform:scale(.8);opacity:.9}to{transform:scale(1.9);opacity:0}}
+.pp{display:flex;flex-direction:column;align-items:center;line-height:1.2;padding:5px 11px}
+.pp small{font-size:.68rem;color:var(--mut)}
+.pp.t{background:#cfa84e22;box-shadow:0 0 14px #cfa84e66;animation:glow 1.6s infinite}
+@keyframes glow{50%{box-shadow:0 0 4px #cfa84e33}}
+#turn{min-height:44px;text-shadow:0 0 12px #cfa84e44}
+#tray .chip{transition:transform .12s}#tray>div:active .chip{transform:scale(.88)}
+#tray .dis{opacity:.2;pointer-events:none;filter:grayscale(.7)}
+#tray{background:linear-gradient(#0000,#000b)}
+.dd button.dis{opacity:.35}
+.c5{--c:#5b3a8c}
+#emb{position:absolute;left:10px;bottom:104px;width:50px;height:50px;border-radius:50%;border:1px solid #cfa84e88;background:radial-gradient(circle at 35% 30%,#2a4a3a,#0e1c15);font-size:1.6rem;z-index:35;box-shadow:0 4px 14px #000a;transition:transform .15s}
+#emb:active{transform:scale(.9)}
+#emp{position:absolute;left:10px;bottom:164px;display:none;grid-template-columns:repeat(5,1fr);gap:4px;background:#12201af2;border:1px solid #2f4a3d;border-radius:20px;padding:8px;z-index:36;box-shadow:0 10px 30px #000a}
+#emp.on{display:grid;animation:pop .2s}
+#emp button{background:none;border:0;font-size:1.7rem;padding:6px;border-radius:12px}#emp button:active{background:#ffffff22}
+.em{position:absolute;bottom:14px;display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:15;animation:emo 2.3s ease-out forwards}
+.em span{font-size:3.2rem;filter:drop-shadow(0 4px 6px #000a)}.em small{font-size:.7rem;background:#000a;padding:2px 8px;border-radius:10px}
+@keyframes emo{0%{transform:translate(-50%,40px) scale(.4);opacity:0}15%{transform:translate(-50%,0) scale(1.2);opacity:1}100%{transform:translate(-50%,-280px) scale(1);opacity:0}}
+.gt{background:linear-gradient(90deg,#f3dc9a,#cfa84e,#f3dc9a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+@keyframes shine{to{background-position:200% center}}
+#splash{overflow:hidden;background:radial-gradient(ellipse at center,#1a1608 0,#000 65%)}
+#splash::before{content:"";position:absolute;left:50%;top:50%;width:140vmax;height:140vmax;margin:-70vmax 0 0 -70vmax;background:conic-gradient(transparent,#cfa84e26,transparent 25%,#cfa84e18,transparent 50%,#cfa84e26,transparent 75%);animation:rot 16s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+#splash>*{position:relative}
+#slogo{width:120px;border-radius:28px;margin-bottom:22px;box-shadow:0 0 50px #cfa84e66;animation:logoin 1.6s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes logoin{from{opacity:0;transform:scale(.5) rotate(-12deg)}to{opacity:1;transform:none}}
+#splash .ln{width:0;height:2px;background:linear-gradient(90deg,transparent,#cfa84e,transparent);margin:6px 0 14px;animation:ln 1.8s .6s ease forwards}
+@keyframes ln{to{width:220px}}
+#s1{font-size:1.2rem;letter-spacing:.14em;text-transform:uppercase;background:linear-gradient(90deg,#8d8a80,#fff7dc,#8d8a80);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
+#s2{font-size:1.9rem;font-weight:700;color:var(--gold);text-shadow:0 0 24px #cfa84e88}
+#login,#ban,#main,#db,#bank{background:radial-gradient(circle at 12% 8%,#cfa84e26 0,transparent 38%),radial-gradient(circle at 92% 88%,#1f8a4f38 0,transparent 45%),radial-gradient(ellipse at 50% 125%,#17402f 0,transparent 60%),linear-gradient(160deg,#0b1016,#070b10 60%,#0a1410);overflow:hidden}
+#login>*,#ban>*,#main>.bar,#main>.wrap,#db>.bar,#db>.wrap,#bank>.bar,#bank>.wrap{position:relative;z-index:1}
+#main>.bar,#db>.bar,#bank>.bar{z-index:30}
+.suits{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.suits span{position:absolute;bottom:-60px;font-size:2.6rem;color:#cfa84e;opacity:.07;animation:drift 18s linear infinite}
+.suits span:nth-child(1){left:6%;animation-duration:19s}.suits span:nth-child(2){left:22%;animation-duration:25s;animation-delay:-8s;font-size:3.4rem}
+.suits span:nth-child(3){left:40%;animation-duration:21s;animation-delay:-3s}.suits span:nth-child(4){left:58%;animation-duration:27s;animation-delay:-12s;font-size:3rem}
+.suits span:nth-child(5){left:74%;animation-duration:20s;animation-delay:-6s}.suits span:nth-child(6){left:88%;animation-duration:24s;animation-delay:-15s;font-size:3.6rem}
+@keyframes drift{from{transform:translateY(0) rotate(0)}to{transform:translateY(-115vh) rotate(200deg)}}
+.llogo{width:112px!important;border-radius:28px!important;box-shadow:0 0 44px #cfa84e55;animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.gbtn{display:flex;align-items:center;gap:12px;background:#fff;color:#2a2a2a;border:0;border-radius:14px;padding:14px 24px;font-weight:700;font-size:1rem;box-shadow:0 8px 24px #000a;transition:transform .12s}
+.gbtn:active{transform:scale(.97)}
+.tile{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid #2c4a3b;border-radius:18px;padding:14px 16px;color:var(--ink);background:linear-gradient(135deg,#13241c,#0c1712);box-shadow:0 8px 22px #0007;transition:transform .12s,border-color .2s}
+.tile:active{transform:scale(.98);border-color:#cfa84e}
+.tile .ti{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;background:linear-gradient(#2a4a3a,#16291f);border:1px solid #cfa84e55;flex:none}
+.tile b{display:block;font-size:1.1rem}.tile small{color:var(--mut)}
+.tile.gold{background:linear-gradient(135deg,#e6c46a,#b88c34);color:#1a1405;border-color:#f3dc9a}.tile.gold small{color:#4a3a14}.tile.gold .ti{background:#0003;border-color:#0003}
+.wallet{position:relative;overflow:hidden;border-radius:20px;padding:18px;background:linear-gradient(135deg,#1e3f30,#0c1812 70%);border:1px solid #cfa84e66;box-shadow:0 10px 30px #000a}
+.wallet::after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(#cfa84e33,transparent 70%)}
+.mlbl{letter-spacing:.2em;font-size:.68rem;color:var(--mut);margin-top:8px}
+.wchips{position:absolute;right:18px;bottom:14px;display:flex;z-index:1}.wchips .chip{margin-left:-24px}
+#game{background:radial-gradient(ellipse at top,#10261c,#050a07 70%)}
+#table{background:repeating-linear-gradient(45deg,#ffffff05 0 2px,transparent 2px 7px),radial-gradient(ellipse at 50% 40%,#1d6a4c 0,#124532 45%,#08190f 100%);box-shadow:inset 0 0 0 1px #cfa84e44}
+.bk{justify-content:flex-start!important;overflow-y:auto;min-height:0;padding-bottom:30px}
+.bcard{border-radius:20px;padding:18px;background:linear-gradient(135deg,#2e2614 0,#12100a 55%,#2e2614 100%);border:1px solid #cfa84e88;box-shadow:0 12px 30px #000b;position:relative;overflow:hidden;flex:none}
+.bcard::before{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,#ffffff18,transparent);animation:sweep 5s ease-in-out infinite}
+@keyframes sweep{to{left:130%}}
+.brow{display:flex;justify-content:space-between;align-items:flex-start}
+.blogo{color:#e8cf86;letter-spacing:.12em;font-size:.95rem}
+.bchip{width:42px;height:32px;border-radius:7px;background:linear-gradient(135deg,#f0d78a,#b8903a);box-shadow:inset 0 0 0 1px #0004}
+.bnum{font:600 1.15rem "Courier New",monospace;letter-spacing:.15em;margin:20px 0 16px;color:#f1e6c4}
+.bcard small{font-size:.6rem;letter-spacing:.14em;color:#b9a770}
+.bbal{font-size:1.4rem;color:#f3dc9a}
+.bline{display:flex;justify-content:space-between;margin-top:14px;padding-top:10px;border-top:1px solid #cfa84e33;color:#d8c58a;font-size:.9rem}
+.bh{margin:0 0 10px;font-size:1.1rem;color:#e8cf86}
+.qas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.qa{flex:1;min-width:64px;background:#0a1511;border:1px solid #2f4a3d;color:var(--ink);padding:9px 6px;border-radius:10px}
+.pills{display:flex;gap:6px;margin:6px 0 12px}
+.pill{flex:1;padding:10px 4px;border-radius:12px;border:1px solid #2f4a3d;background:#0a1511;color:var(--ink)}
+.pill.on{background:linear-gradient(#e0bd62,#bf9740);color:#1a1405;font-weight:700;border-color:#cfa84e}
+.pbw{width:230px;height:8px;border-radius:6px;background:#1a2b22;overflow:hidden}
+#pbar{height:100%;width:0;background:linear-gradient(90deg,#cfa84e,#f3dc9a);transition:width .6s}
+.rcpt{text-align:center}
+.rok{width:64px;height:64px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-size:2rem;background:#1f8a4f;animation:pop .4s}
+.rrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #2f4a3d;text-align:left;font-size:.92rem}
+.rrow b{color:var(--gold);text-align:right}
+#tray{touch-action:none;-webkit-touch-callout:none}#tray>div{touch-action:none}
+#hold{position:fixed;z-index:65;display:none;pointer-events:none;transform:translateX(-50%);text-align:center;background:#07100cf0;border:1px solid #cfa84e;border-radius:18px;padding:10px 18px;box-shadow:0 10px 30px #000c}
+#hold .hn{font-size:2.6rem;font-weight:700;color:var(--gold);line-height:1}#hold .hs{font-size:.8rem;color:var(--mut)}#hold.cancel{border-color:#c0392b}#hold.cancel .hn{color:#e3665f}
+.chk{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #22362c;font-size:1.05rem}
+.chk input{width:22px;height:22px;margin:0;accent-color:#cfa84e;flex:none}
+#cd{overflow:hidden;background:#000c}
+#cd .wcard{position:relative;z-index:2;width:84%;max-width:340px;text-align:center;padding:26px 18px;border-radius:24px;background:linear-gradient(160deg,#1e3f30,#0a140f);border:1px solid #cfa84e;box-shadow:0 0 60px #cfa84e44;animation:pop .45s cubic-bezier(.2,.9,.3,1.3)}
+#cd .trophy{font-size:3.4rem;animation:float 2.5s ease-in-out infinite}
+#cd .wl{letter-spacing:.3em;font-size:.8rem;color:var(--mut)}
+#cd #cdwn{font-size:1.7rem;font-weight:700;margin:6px 0;background:linear-gradient(90deg,#f3dc9a,#cfa84e,#f3dc9a);-webkit-background-clip:text;background-clip:text;color:transparent}
+#cd .wt{margin-top:16px;color:var(--mut)}#cd .wt b{font-size:1.6rem;color:var(--gold)}
+.cf{position:absolute;top:-20px;width:8px;height:14px;z-index:1;animation:cfall linear infinite}
+@keyframes cfall{to{transform:translateY(105vh) rotate(720deg)}}
+#mic{position:absolute;left:10px;bottom:164px;width:50px;height:50px;border-radius:50%;border:1px solid #cfa84e88;background:radial-gradient(circle at 35% 30%,#2a4a3a,#0e1c15);font-size:1.5rem;z-index:35;box-shadow:0 4px 14px #000a;display:none;transition:transform .15s}
+#mic:active{transform:scale(.9)}
+#mic.on{border-color:#4fcf87;animation:mpulse 1.6s infinite}
+@keyframes mpulse{from{box-shadow:0 0 0 0 #4fcf8788}to{box-shadow:0 0 0 14px #4fcf8700}}
+#emp{bottom:224px}
+.btn.dis{opacity:.45}
+</style></head><body>
+
+<div id="fatal" class="scr"><h1>Connect Poker</h1><div class="mut" id="fmsg"></div><button class="btn" id="fbtn">Reload</button></div>
+
+<div id="splash" class="scr on"><img id="slogo" src="icon-192.png" alt=""><div class="ln"></div><p id="s1">Created by Spandan Chatterjee</p><p id="s2">Play and slay 🔥</p></div>
+
+<div id="login" class="scr"><img class="llogo" src="icon-192.png" alt=""><h1 class="gt">Connect Poker</h1>
+<div class="mut">Sign in to keep your chips and history safe.</div>
+<button class="gbtn" id="gbtn"><svg viewBox="0 0 48 48" width="22" height="22"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.3 0 20 0 24s.9 7.7 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button></div>
+
+<div id="ban" class="scr"><h1>Account banned</h1><div class="mut">Your loan was not repaid. This account can no longer play.</div><button class="btn o" onclick="auth.signOut()">Log out</button></div>
+
+<div id="main" class="scr">
+ <div class="bar"><button class="ic" id="mmenu">☰</button><b class="gt">Connect Poker</b><span style="width:44px"></span>
+  <div class="dd l" id="mdd" style="display:none"><button onclick="openBank('main')">🏦 Bank</button><button id="sndb" onclick="toggleSnd()"></button><button onclick="auth.signOut()">Logout</button></div></div>
+ <div class="wrap">
+  <div class="wallet"><div class="mut" id="mname"></div><div class="mlbl">YOUR CHIPS</div><div class="big" id="mbal"></div>
+   <div class="wchips"><div class="chip c10" style="--s:50px"><b>10</b></div><div class="chip c25" style="--s:50px"><b>25</b></div><div class="chip c100" style="--s:50px"><b>100</b></div></div></div>
+  <button class="tile gold" onclick="createUI()"><span class="ti">➕</span><span><b>Create room</b><small>Host a new table</small></span></button>
+  <button class="tile" onclick="joinUI()"><span class="ti">🔑</span><span><b>Join room</b><small>Enter a room name</small></span></button>
+  <button class="tile" onclick="openDB()"><span class="ti">📒</span><span><b>Database</b><small>Game history and loans</small></span></button>
+ </div></div>
+
+<div id="db" class="scr"><div class="bar"><button class="ic" onclick="goMain()">←</button><b>Database</b><span style="width:44px"></span></div>
+ <div class="wrap" style="justify-content:flex-start;overflow:auto" id="dbc"></div></div>
+
+<div id="bank" class="scr"><div class="bar"><button class="ic" onclick="closeBank()">←</button><b>Connect Bank</b><span style="width:44px"></span></div>
+ <div class="wrap bk">
+  <div class="bcard"><div class="brow"><b class="blogo">🏦 CONNECT BANK</b><span class="bchip"></span></div>
+   <div class="bnum" id="bnum"></div>
+   <div class="brow"><div><small>ACCOUNT HOLDER</small><div id="bacc"></div></div><div style="text-align:right"><small>AVAILABLE BALANCE</small><div class="bbal" id="bbal"></div></div></div>
+   <div class="bline"><span>Loan outstanding</span><b id="bowe"></b></div></div>
+  <div class="card"><div class="mut" id="binfo"></div></div>
+  <div class="card"><h3 class="bh">Instant loan</h3>
+   <label class="mut">Amount (max ₹1,000 per day)</label><input id="bamt" type="number" inputmode="numeric" placeholder="₹" oninput="prevLoan()">
+   <div class="qas"><button class="qa" onclick="qa(250)">₹250</button><button class="qa" onclick="qa(500)">₹500</button><button class="qa" onclick="qa(750)">₹750</button><button class="qa" onclick="qa(1000)">₹1,000</button></div>
+   <div id="dwrap"><label class="mut">Repay within</label><div class="pills"><button class="pill on" data-d="2" onclick="pickDays(2)">2 days</button><button class="pill" data-d="3" onclick="pickDays(3)">3 days</button><button class="pill" data-d="4" onclick="pickDays(4)">4 days</button><button class="pill" data-d="5" onclick="pickDays(5)">5 days</button></div>
+    <select id="bdays" hidden><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+   <div class="mut" id="bprev" style="margin-bottom:6px"></div>
+   <div class="mut" id="bdue" style="margin-bottom:12px"></div>
+   <button class="btn" id="bbtn" style="width:100%" onclick="takeLoan()">Take loan</button></div></div></div>
+
+<div id="game" class="scr">
+ <div class="bar"><div><b id="gname"></b><div class="mut" id="gbal"></div></div><b id="gr" class="mut"></b><button class="ic" id="gmenu">☰</button>
+  <div class="dd r" id="gdd" style="display:none"><button id="ck" onclick="act('check')">Check</button><button id="fd" onclick="act('fold')">Fold</button><button id="dw" onclick="act('win')">Declare winner</button><button id="forf" onclick="act('forfeit')">Forfeit</button></div></div>
+ <div id="turn"></div><div id="plist"></div>
+ <div id="table"><div id="zone"></div><div id="pot"></div><div id="wait"></div><div id="fold">Folded</div></div>
+ <div id="tray"></div><button id="mic" onclick="micTog(event)">🎤</button><button id="emb" onclick="emoTog(event)">😀</button><div id="emp"></div></div>
+
+<div id="hold"></div>
+<div id="modal"><div id="mb"></div></div>
+<div id="cd"><div class="wcard"><div class="trophy">🏆</div><div class="wl" id="cdl">WINNER</div><div id="cdwn"></div><div id="cdw" class="mut"></div><div class="wt">Next game starts in <b id="cdn">5</b></div></div></div>
+<div id="proc"><div class="spin"></div><div id="pst" style="font-size:1.1rem">Processing your loan…</div><div class="pbw"><div id="pbar"></div></div><div class="mut">Please do not close the app</div></div>
+<div id="toast"></div>
+
+<script>
+function fatal(m,label,fn){var f=document.getElementById('fatal');document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('on')});
+ document.getElementById('fmsg').textContent=m;var b=document.getElementById('fbtn');b.textContent=label||'Reload';b.onclick=fn||function(){location.reload()};f.classList.add('on')}
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+if(!window.firebase){fatal('Unable to load the game. Please check your internet connection and try again.')}
+else main();
+function main(){
+// ===== PASTE YOUR FIREBASE CONFIG HERE =====
+const cfg={apiKey:"AIzaSyDiypxzNLV6E6Q5gzS1UfmzizXly8ytz2Y",authDomain:"connect-poker.firebaseapp.com",projectId:"connect-poker",
+  storageBucket:"connect-poker.firebasestorage.app",messagingSenderId:"549847604173",appId:"1:549847604173:web:7afd4eb082e39814aa8284"};
+if(cfg.apiKey=='YOUR_API_KEY'){fatal('Firebase is not configured yet. Paste your Firebase config into index.html.');return}
+firebase.initializeApp(cfg);
+const auth=firebase.auth(),db=firebase.firestore(),TS=firebase.firestore.FieldValue.serverTimestamp;
+window.auth=auth;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
+const chip=(v,s)=>`<div class="chip c${v}" style="--s:${s}px"><b>${v}</b></div>`;
+const msg=e=>{const c=(e&&e.code)||'';if(c.includes('permission-denied'))return 'This action is not permitted.';if(c.includes('unavailable')||!navigator.onLine)return 'No connection. Please check your internet.';return (e&&e.message)||'Something went wrong. Please try again.'};
+let me,U={},userRef,unU,roomRef,unR,R=null,inGame=false,bankFrom='main',pick=0,seen=null,recorded={},cdOn=false,splashDone=false,authReady=false,booted=false,busy=false,sv=0,lastEmo=null,emoInit=false,cdFin=false,potShown=0,lastEm=0,lastTurnMe=false;
+
+function show(id){document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id==id));['mdd','gdd'].forEach(d=>$(d).style.display='none')}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2800)}
+function modal(h,closable=true){$('mb').innerHTML=(closable?'<button class="x" onclick="closeModal()">✕</button>':'')+h;$('modal').classList.add('on')}
+function closeModal(){$('modal').classList.remove('on')}
+window.closeModal=closeModal;
+const lock=async f=>{if(busy)return;busy=true;try{await f()}catch(e){toast(msg(e))}finally{busy=false}};
+window.addEventListener('unhandledrejection',e=>{e.preventDefault();toast(msg(e.reason))});
+window.addEventListener('error',()=>toast('Something went wrong. Please try again.'));
+window.addEventListener('offline',()=>toast('You are offline'));window.addEventListener('online',()=>toast('Back online'));
+document.addEventListener('contextmenu',e=>e.preventDefault());
+let AC,SND=true;try{SND=localStorage.getItem('snd')!='0'}catch(e){}
+function clack(){if(!SND)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;
+ for(let k=0;k<3;k++){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=1700+Math.random()*900;
+ g.gain.setValueAtTime(.35,t+k*.07);g.gain.exponentialRampToValueAtTime(.001,t+k*.07+.09);o.connect(g);g.connect(AC.destination);o.start(t+k*.07);o.stop(t+k*.07+.1)}}catch(e){}}
+
+function tone(f,d,type,v,delay,f2){if(!SND)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.2,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const sndClick=()=>tone(900,.06,'triangle',.12,0,600);
+const sndDing=()=>{tone(880,.35,'sine',.22);tone(1320,.5,'sine',.15,.08)};
+const sndWin=()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.45,'triangle',.22,i*.11));
+const sndPop=()=>tone(500,.14,'sine',.2,0,1100);
+const sndTick=()=>tone(1200,.05,'square',.06);
+const sndCash=()=>{[1568,2093].forEach((f,i)=>tone(f,.5,'sine',.22,i*.12));tone(300,.2,'sawtooth',.08,0,120)};
+const sndIntro=()=>{tone(392,.6,'sine',.18);tone(587,.7,'sine',.16,.18);tone(784,.9,'sine',.14,.38)};
+document.addEventListener('pointerdown',()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume()}catch(e){}});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btn,.ic,.tile,.dd button,#tray>div,#emp button,.qa,.pill,.gbtn'))sndClick()},true);
+const sndLabel=()=>(SND?'🔊':'🔇')+' Sound: '+(SND?'On':'Off');
+window.toggleSnd=()=>{SND=!SND;try{localStorage.setItem('snd',SND?'1':'0')}catch(e){}$('sndb').textContent=sndLabel();if(SND)sndDing()};
+const suitsOn=()=>['login','ban','main','db','bank'].forEach(id=>{const d=document.createElement('div');d.className='suits';d.innerHTML='<span>♠</span><span>♦</span><span>♣</span><span>♥</span><span>♠</span><span>♦</span>';$(id).prepend(d)});
+suitsOn();$('sndb').textContent=sndLabel();
+const acct=()=>{let h=0;for(const c of (me&&me.uid||''))h=(h*31+c.charCodeAt(0))>>>0;return String(h%10000).padStart(4,'0')};
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,voiceOn=false,micDenied=false,vFail=0,lastVoice=0,voiceWant=true;
+try{voiceWant=localStorage.getItem('voice')!='0'}catch(e){}
+$('mic').style.display=SR?'block':'none';
+function voiceUI(){$('mic').classList.toggle('on',voiceOn);$('mic').textContent=voiceOn?'🎤':'🔇';if(R&&inGame)render()}
+async function askMic(){
+ try{if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());micDenied=false}}
+ catch(e){micDenied=true;toast('Microphone access is needed for voice commands. Check and Fold stay in the menu until it is allowed.')}
+ voiceUI()}
+function voiceStart(){if(!SR||voiceOn||micDenied)return;
+ try{rec=new SR();rec.lang='en-IN';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=3;
+  rec.onstart=()=>{vFail=0};
+  rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!e.results[i].isFinal)continue;
+   handleVoice(Array.from(e.results[i]).map(a=>a.transcript.toLowerCase()).join(' '))}};
+  rec.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){micDenied=true;voiceOn=false;toast('Microphone is blocked. Check and Fold are in the menu.');voiceUI();return}
+   if(e.error!='no-speech'&&e.error!='aborted'&&++vFail>=4){voiceOn=false;try{rec.stop()}catch(x){}toast('Voice commands are unavailable right now. Check and Fold are in the menu.');voiceUI()}};
+  rec.onend=()=>{if(voiceOn&&inGame)setTimeout(()=>{try{rec.start()}catch(x){}},250)};
+  voiceOn=true;rec.start();voiceUI()}catch(e){voiceOn=false;voiceUI()}}
+function voiceStop(){const was=voiceOn;voiceOn=false;try{rec&&rec.stop()}catch(e){}rec=null;if(was)voiceUI()}
+window.micTog=async e=>{e.stopPropagation();
+ if(voiceOn){voiceWant=false;voiceStop();toast('Voice off · Check and Fold are in the menu')}
+ else{voiceWant=true;micDenied=false;await askMic();voiceStart();toast(voiceOn?'Voice on · say "check" or "fold" on your turn':'Voice is unavailable on this device')}
+ try{localStorage.setItem('voice',voiceWant?'1':'0')}catch(x){}};
+function handleVoice(t){if(!R||R.status!='play'||R.turn!=me.uid||R.folded.includes(me.uid)||Date.now()-lastVoice<1500)return;
+ const a=/\b(fold|folds|folded)\b/.test(t)?'fold':/\b(check|checks|checked)\b/.test(t)?'check':'';if(!a)return;
+ lastVoice=Date.now();doAct(a)}
+
+// ----- splash & auth -----
+setTimeout(()=>{$('s1').classList.add('in');sndIntro()},300);setTimeout(()=>$('s2').classList.add('in'),2300);
+setTimeout(()=>{splashDone=true;askMic();route()},4300);
+auth.onAuthStateChanged(u=>{me=u;authReady=true;booted=false;route()},e=>fatal(msg(e)));
+$('gbtn').onclick=async()=>{const p=new firebase.auth.GoogleAuthProvider();
+ try{await auth.signInWithPopup(p)}catch(e){if(e.code=='auth/popup-closed-by-user'||e.code=='auth/cancelled-popup-request')return;
+  try{await auth.signInWithRedirect(p)}catch(e2){toast('Login failed: '+msg(e2))}}};
+async function route(){
+ if(!splashDone||!authReady)return;
+ try{
+ if(!me){if(unU){unU();unU=null}if(unR){unR();unR=null}inGame=false;show('login');return}
+ if(booted)return;booted=true;
+ userRef=db.collection('users').doc(me.uid);
+ const s=await userRef.get();
+ let isNew=false;
+ if(!s.exists){isNew=true;await userRef.set({name:me.displayName||'Player',balance:1000,loan:0,warned:false,banned:false,windowStart:TS(),loanToday:0,dueAt:0,history:[],claimed:[]})}
+ if(unU)unU();
+ let first=true;
+ unU=userRef.onSnapshot(d=>{U=d.data()||{};paint();if(first){first=false;goMain();warnCheck();if(isNew)welcome()}},e=>toast(msg(e)));
+ }catch(e){booted=false;fatal(msg(e),'Try again',()=>{$('fatal').classList.remove('on');route()})}
+}
+const owed=()=>Math.ceil((U.loan||0)*105/100);
+const fmt=ms=>new Date(ms).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const overdue=u=>u.loan>0&&u.dueAt>0&&Date.now()>u.dueAt;
+const needsDue=u=>!(u.dueAt>0);
+const dueText=()=>!(U.loan>0)?'':(U.dueAt>0?(overdue(U)?'Overdue since '+fmt(U.dueAt):'Repay by '+fmt(U.dueAt)):'');
+const wsMs=u=>u.windowStart&&u.windowStart.toMillis?u.windowStart.toMillis():Date.now();
+const usedToday=u=>Date.now()<wsMs(u)+864e5?(u.loanToday||0):0;
+function paint(){$('mname').textContent='Welcome, '+(U.name||'');$('mbal').textContent=inr(U.balance);$('gbal').textContent=inr(U.balance);$('bbal').textContent=inr(U.balance);$('bacc').textContent=U.name||'';$('bowe').textContent=inr(owed());$('bnum').textContent='•••• •••• •••• '+acct();
+ const o=owed(),left=U.loan>0?0:1000-usedToday(U);$('binfo').textContent=(o?'You owe the bank '+inr(o)+' (with 5% interest). '+dueText()+'. ':'No loan taken. ')+'Available today: '+inr(left);
+ const nd=needsDue(U);$('dwrap').style.display=nd?'block':'none';
+ $('bdue').textContent=nd?'5% interest is added when you repay. The account may be banned if the loan is not repaid by the chosen date.':'You already have a loan (due '+fmt(U.dueAt)+'). Repay it to the bank before taking another.';
+ $('bbtn').classList.toggle('dis',U.loan>0);
+ if(inGame&&R)render()}
+function welcome(){sndWin();modal(`<div class="rcpt"><div class="rok">🎁</div><h2>Welcome bonus!</h2><div class="big">₹1,000</div><div class="mut" style="margin:8px 0 14px">has been added to your account. Play smart and good luck!</div><button class="btn" style="width:100%" onclick="closeModal()">Start playing</button></div>`)}
+function warnCheck(){if(!(U.loan>0)||!(U.dueAt>0)||U.banned)return;
+ if(overdue(U)){if(!U.warned){userRef.update({warned:true}).catch(()=>{});
+  modal(`<h2>⚠ Loan overdue</h2><p>Your loan of ${inr(owed())} (with 5% interest) was due on ${fmt(U.dueAt)}. Please repay it from the Database screen. If it remains unpaid, your account will be banned after your next game.</p><button class="btn" onclick="closeModal()" style="width:100%">Understood</button>`)}}
+ else if(U.dueAt-Date.now()<864e5)modal(`<h2>Loan reminder</h2><p>Your loan of ${inr(owed())} (with 5% interest) is due by ${fmt(U.dueAt)}. You can repay it from the Database screen.</p><button class="btn" onclick="closeModal()" style="width:100%">Understood</button>`)}
+function goMain(){voiceStop();inGame=false;if(unR){unR();unR=null}R=null;closeModal();$('cd').style.display='none';cdOn=false;
+ if(U.banned){show('ban');return}show('main')}
+window.goMain=goMain;
+$('mmenu').onclick=e=>{e.stopPropagation();const d=$('mdd');d.style.display=d.style.display=='block'?'none':'block'};
+$('gmenu').onclick=e=>{e.stopPropagation();const d=$('gdd');d.style.display=d.style.display=='block'?'none':'block'};
+document.addEventListener('click',()=>{$('emp').classList.remove('on');$('mdd').style.display='none';$('gdd').style.display='none'});
+
+// ----- rooms -----
+window.createUI=()=>modal(`<h2>Create room</h2><label class="mut">Room name</label><input id="rn" maxlength="30" placeholder="e.g. Friday Night" autocomplete="off"><label class="mut">Number of players</label><select id="rp">${[2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`).join('')}</select><button class="btn" style="width:100%" onclick="createRoom()">Create</button>`);
+window.joinUI=()=>modal(`<h2>Join room</h2><label class="mut">Room name (exact)</label><input id="rn" maxlength="30" autocomplete="off"><button class="btn" style="width:100%" onclick="joinRoom()">Enter</button>`);
+const rname=()=>$('rn').value.trim();
+const okName=n=>n&&!n.includes('/')&&n!='.'&&n!='..'&&!/^__.*__$/.test(n);
+window.createRoom=()=>lock(async()=>{const n=rname(),max=+$('rp').value;if(!okName(n))throw Error('Enter a valid room name');
+ const ref=db.collection('rooms').doc(n);
+ await db.runTransaction(async t=>{const s=await t.get(ref);if(s.exists&&s.data().status!='closed')throw Error('That room name is already in use');
+  t.set(ref,{host:me.uid,max,players:[{uid:me.uid,name:U.name}],uids:[me.uid],status:'lobby',throws:[],pot:0,contrib:{},folded:[],ante:[],bets:{},acted:[],round:1,starter:'',turn:'',winner:'',ended:0,winners:[],paid:[],created:Date.now()})});
+ closeModal();enter(n)});
+window.joinRoom=()=>lock(async()=>{const n=rname();if(!okName(n))throw Error('Enter the room name');
+ const ref=db.collection('rooms').doc(n);
+ await db.runTransaction(async t=>{const s=await t.get(ref);if(!s.exists)throw Error('Room not found');const r=s.data();
+  if(r.uids.includes(me.uid))return;if(r.status!='lobby')throw Error('This game has already started');if(r.uids.length>=r.max)throw Error('Room is full');
+  const ps=[...r.players,{uid:me.uid,name:U.name}];t.update(ref,{players:ps,uids:[...r.uids,me.uid],status:ps.length>=r.max?'pick':'lobby'})});
+ closeModal();enter(n)});
+function enter(n){if(unR)unR();roomRef=db.collection('rooms').doc(n);inGame=true;seen=null;pick=0;R=null;emoInit=false;lastEmo=null;lastTurnMe=false;potShown=0;cdOn=false;cdFin=false;$('zone').innerHTML='';$('emp').classList.remove('on');show('game');
+ $('gname').textContent=U.name;$('gr').textContent=n;
+ unR=roomRef.onSnapshot(s=>{if(!s.exists){toast('Room no longer exists');goMain();return}R=s.data();if(R.status=='closed'){toast('The host closed this room');goMain();return}render()},e=>{toast(msg(e));goMain()})}
+const nextTurn=(r,from)=>{const ps=r.players,i=ps.findIndex(p=>p.uid==from);for(let k=1;k<=ps.length;k++){const p=ps[(i+k)%ps.length];if(!r.folded.includes(p.uid))return p.uid}return from};
+const nm=(r,u)=>(r.players.find(p=>p.uid==u)||{}).name||'';
+const maxBet=r=>Math.max(0,...Object.values(r.bets||{}));
+const owe=(r,u)=>maxBet(r)-((r.bets||{})[u]||0);
+const complete=(r,bets,acted,folded)=>{const L=r.players.map(p=>p.uid).filter(u=>!folded.includes(u));const m=Math.max(0,...Object.values(bets));return L.length>0&&L.every(u=>acted.includes(u)&&(bets[u]||0)==m)};
+const roundStart=(r,f)=>{const ps=r.players,i=Math.max(0,ps.findIndex(p=>p.uid==r.starter));for(let k=0;k<ps.length;k++){const p=ps[(i+k)%ps.length];if(!f.includes(p.uid))return p.uid}return r.starter};
+const step=(r,bets,acted,folded,o)=>complete(r,bets,acted,folded)?{...o,round:(r.round||1)+1,bets:{},acted:[],turn:roundStart(r,folded)}:{...o,bets,acted,turn:nextTurn({...r,folded},me.uid)};
+function animPot(t){const el=$('potv');if(!el||potShown==t)return;const s=potShown,st=performance.now(),id=animPot.id=(animPot.id||0)+1;
+ if(t>s){el.classList.add('bump')}
+ (function f(n){if(animPot.id!=id)return;const k=Math.min(1,(n-st)/450);potShown=Math.round(s+(t-s)*k);const e=$('potv');if(e)e.textContent=inr(potShown);if(k<1)requestAnimationFrame(f)})(st)}
+function render(){const r=R;if(!r||!inGame)return;
+ const w=$('wait'),amFold=r.folded.includes(me.uid),host=r.host==me.uid,bets=r.bets||{},round=r.round||1;
+ w.style.display='none';
+ if(r.status=='lobby'){w.style.display='flex';w.innerHTML=`<div>Waiting for players<br><b style="font-size:2rem;color:var(--gold)">${r.players.length}/${r.max}</b><br><span class="mut">Share this exact room name:<br>${esc(roomRef.id)}</span></div>`}
+ if(r.status=='pick'){if(host){if(!pick){pick=1;modal(`<h2>Start from</h2>${r.players.map(p=>`<button class="btn o pl" onclick="startFrom('${esc(p.uid)}')">${esc(p.name)}</button>`).join('')}`,false)}}
+  else{w.style.display='flex';w.textContent='The host is choosing who starts…'}}
+ if(r.status!='pick'&&pick){if(pick==1)closeModal();pick=0}
+ if(r.status!='done'){cdOn=false;cdFin=false;$('cd').style.display='none'}
+ else if(cdFin){w.style.display='flex';w.textContent=(r.paid||[]).length<(r.winners||[]).length?'Waiting for the winners to collect their share…':host?'Starting the next game…':'Waiting for the host to start the next game…'}
+ const m=maxBet(r),mo=owe(r,me.uid);
+ if(voiceWant&&(r.status=='ante'||r.status=='play'||r.status=='done'))voiceStart();
+ const mt=r.status=='play'&&r.turn==me.uid&&!amFold;if(mt&&!lastTurnMe)sndDing();lastTurnMe=mt;
+ let tt='';
+ if(r.status=='ante')tt='Everyone puts in the ₹10 starting pot';
+ else if(r.status=='play')tt=(r.turn==me.uid?(mo>0?'Your turn · call ₹'+mo:'Your turn'):nm(r,r.turn)+"'s turn");
+ else if(r.status=='done')tt=nm(r,r.winner)+' wins!';
+ const hint=r.status=='ante'&&!r.ante.includes(me.uid)?'Tap the ₹10 chip for your pot. Hold it and drag up to pay for other players too':'';
+ $('turn').innerHTML=esc(tt)+(hint?`<div class="mut">${hint}</div>`:'');
+ $('plist').innerHTML=r.players.map(p=>{const f=r.folded.includes(p.uid),b=bets[p.uid]||0,o=m-b,c=(r.contrib||{})[p.uid]||0;let sub='';
+  if(r.status=='ante')sub=r.ante.includes(p.uid)?'✓ in':'…';else if(r.status=='play'&&!f)sub='Round ₹'+b+(o>0?' · needs ₹'+o:' ✓');else if(f)sub='folded';
+  return `<span class="pp ${r.turn==p.uid&&r.status=='play'?'t':''} ${f?'f':''}"><b>${esc(p.name)}</b><small>Total ₹${c}</small><small>${sub}</small></span>`}).join('');
+ $('pot').innerHTML=`<div class="mut">Pot</div><div class="big" id="potv">${inr(potShown)}</div>`;animPot(r.pot);
+ $('fold').style.display=amFold&&r.status!='done'?'flex':'none';
+ $('forf').style.display=host?'block':'none';
+ $('ck').classList.toggle('dis',!(r.status=='play'&&mo==0));$('dw').classList.toggle('dis',amFold||r.status!='play');$('ck').style.display=$('fd').style.display=voiceOn?'none':'block';
+ const ante=r.status=='ante';
+ const can=(ante&&!r.ante.includes(me.uid))||(r.status=='play'&&r.turn==me.uid&&!amFold);
+ $('tray').classList.toggle('off',!can);
+ if(!hold.on)$('tray').innerHTML=[5,10,25,50,100].map(v=>`<div data-v="${v}" class="${ante&&v!=10?'dis':''}">${chip(v,58)}</div>`).join('');
+ if(seen&&(r.throws||[]).length<seen.size){seen=null;$('zone').innerHTML=''}
+ const first=seen===null;if(first)seen=new Set();
+ (r.throws||[]).forEach(t=>{if(seen.has(t.id))return;seen.add(t.id);addChip(t,!first)});
+ const em=r.emote;if(!emoInit){emoInit=true;lastEmo=em?em.id:null}else if(em&&em.id!==lastEmo){lastEmo=em.id;showEmote(em)}
+ if(r.status=='done'&&(r.winners||[]).includes(me.uid)&&!(r.paid||[]).includes(me.uid))claimShare(r);
+ if(r.status=='done'&&!cdOn){cdOn=true;finish(r)}}
+function addChip(t,animate){const el=document.createElement('div');el.className='tc';
+ let h=0;for(const c of String(t.id))h=(h*31+c.charCodeAt(0))>>>0;
+ const fx=(h%1000)/1000,fy=((h>>>10)%1000)/1000,R=32;
+ el.style.left=`calc(${R}px + (100% - ${2*R}px) * ${fx})`;el.style.top=`calc(${R}px + (100% - ${2*R}px) * ${fy})`;
+ el.innerHTML=chip(t.v,46)+(t.q>1?`<i>×${t.q}</i>`:'');
+ const z=$('zone');z.appendChild(el);
+ if(!animate||!el.animate)return;
+ const zb=z.getBoundingClientRect();if(!zb.width||!zb.height)return;
+ const rc=el.getBoundingClientRect(),mine=t.uid==me.uid,r=Math.random;
+ const lx=rc.left+rc.width/2,ly=rc.top+rc.height/2;
+ const cx=x=>Math.min(zb.right-R,Math.max(zb.left+R,x));
+ const sx=cx(lx+(r()*180-90)),sy=mine?zb.bottom-R:zb.top+R;
+ const mx=cx((sx+lx)/2+(r()*70-35));
+ const my=mine?Math.max(zb.top+R,Math.min(sy,ly)-60-r()*40):Math.min(zb.bottom-R,Math.max(sy,ly)+50+r()*30);
+ const rot=(r()<.5?-1:1)*(180+r()*360);
+ const a=el.animate([{transform:`translate(${sx-lx}px,${sy-ly}px) scale(1.45) rotate(0deg)`,offset:0},
+  {transform:`translate(${mx-lx}px,${my-ly}px) scale(1.3) rotate(${rot*.55}deg)`,offset:.5},
+  {transform:`translate(0,-9px) scale(1.02) rotate(${rot*.9}deg)`,offset:.8},
+  {transform:`translate(0,2px) scale(.97) rotate(${rot}deg)`,offset:.92},
+  {transform:`translate(0,0) scale(1) rotate(${rot}deg)`,offset:1}],{duration:820,easing:'cubic-bezier(.25,.7,.35,1)',fill:'both'});
+ a.onfinish=()=>{clack();const g=document.createElement('u');g.className='rip';el.appendChild(g);setTimeout(()=>g.remove(),700)}}
+function showEmote(em){sndPop();const d=document.createElement('div');d.className='em';
+ d.innerHTML=`<span>${esc(em.e)}</span><small>${esc(nm(R,em.uid))}</small>`;d.style.left=(14+Math.random()*72)+'%';$('table').appendChild(d);setTimeout(()=>d.remove(),2400)}
+const EMO=['🤣','🖕🏻','🔥','😭','🤡','😈','❓','😡','🥹','🙏🏻','😁','💀','😑','🫡'];
+$('emp').innerHTML=EMO.map(e=>`<button onclick="sendEmo('${e}')">${e}</button>`).join('');
+window.emoTog=e=>{e.stopPropagation();$('emp').classList.toggle('on')};
+window.sendEmo=e=>{$('emp').classList.remove('on');const n=Date.now();if(n-lastEm<1500)return toast('Please wait a moment');lastEm=n;
+ roomRef.update({emote:{uid:me.uid,e,id:n+'-'+me.uid.slice(0,4)}}).catch(x=>toast(msg(x)))};
+window.startFrom=u=>lock(async()=>{closeModal();pick=2;await roomRef.update({status:'ante',starter:u,turn:u})});
+const rtx=fn=>db.runTransaction(async t=>{const rs=await t.get(roomRef),us=await t.get(userRef);if(!rs.exists||!us.exists)throw Error('Data unavailable');const o=fn(rs.data(),us.data());if(!o)return;t.update(roomRef,o.r);if(o.u)t.update(userRef,o.u)});
+window.act=a=>{$('gdd').style.display='none';
+ if(a=='win'){winUI();return}
+ if(a=='forfeit'){if(R&&R.host!=me.uid)return toast('Only the host can forfeit');
+  if(R&&R.pot>0)return toast('Declare a winner first so the pot is settled, then forfeit');
+  if(!confirm('Forfeit and close this room for everyone?'))return;
+  lock(async()=>{await roomRef.update({status:'closed'})});return}
+ if(a=='fold'&&!confirm('Fold this game?'))return;
+ doAct(a)};
+function doAct(a){lock(()=>rtx((r,u)=>{
+ const bets=r.bets||{},acted=r.acted||[];
+ if(a=='check'){if(r.status!='play'||r.turn!=me.uid)throw Error("It is not your turn");
+  const o0=owe(r,me.uid);if(o0>0)throw Error('You must call ₹'+o0+', raise or fold');
+  return{r:step(r,bets,[...new Set([...acted,me.uid])],r.folded,{})}}
+ if(a=='fold'){if(r.status!='play')throw Error('The game is not in play');if(r.folded.includes(me.uid))return;
+  const folded=[...r.folded,me.uid],liveAfter=r.players.map(p=>p.uid).filter(x=>!folded.includes(x));
+  if(liveAfter.length==1)return{r:{folded,status:'done',winner:liveAfter[0],winners:[liveAfter[0]],paid:[],ended:Date.now()}};
+  if(complete(r,bets,acted,folded))return{r:{folded,round:(r.round||1)+1,bets:{},acted:[],turn:roundStart(r,folded)}};
+  const o={folded};if(r.turn==me.uid)o.turn=nextTurn({...r,folded},me.uid);return{r:o}}}))}
+function winUI(){if(!R||R.status!='play'||R.folded.includes(me.uid))return toast('You cannot declare a winner right now');
+ const others=R.players.filter(p=>!R.folded.includes(p.uid)&&p.uid!=me.uid);
+ modal(`<h2>Declare winner</h2><div class="mut">Pot: ${inr(R.pot)}</div>
+ <button class="btn" style="width:100%;margin:14px 0 8px" onclick="confirmWin(false)">🏆 I won alone · take ${inr(R.pot)}</button>
+ ${others.length?`<button class="btn o" style="width:100%" onclick="splitUI()">Split with other winners</button>
+ <div id="splitbox" style="display:none;margin-top:10px"><div class="mut">Tick the other winners. You are included automatically, and the pot is split equally.</div>
+ ${others.map(p=>`<label class="chk"><input type="checkbox" value="${esc(p.uid)}" onchange="winPrev()"> ${esc(p.name)}</label>`).join('')}
+ <div class="mut" id="wprev" style="margin:8px 0"></div><button class="btn" style="width:100%" onclick="confirmWin(true)">Declare split</button></div>`:''}
+ <button class="btn o" style="width:100%;margin-top:10px" onclick="closeModal()">Cancel</button>`)}
+window.splitUI=()=>{$('splitbox').style.display='block';winPrev()};
+window.winPrev=()=>{const n=1+document.querySelectorAll('#splitbox input:checked').length;
+ $('wprev').textContent=n>1?n+' winners · each gets about '+inr(Math.floor(R.pot/n)):'Tick at least one other winner to split'};
+window.confirmWin=split=>{const others=split?[...document.querySelectorAll('#splitbox input:checked')].map(i=>i.value):[];
+ if(split&&!others.length)return toast('Tick at least one other winner');closeModal();
+ lock(()=>rtx((r,u)=>{if(r.status!='play')throw Error('The game is not in play');if(r.folded.includes(me.uid))throw Error('You have folded');
+  others.forEach(x=>{if(!r.uids.includes(x)||r.folded.includes(x))throw Error('Invalid winner selected')});
+  return{r:{status:'done',winner:me.uid,winners:[me.uid,...others],paid:[],ended:Date.now()}}}))};
+const shareOf=(r,u)=>{const n=(r.winners||[]).length||1,s=Math.floor(r.pot/n);return u==r.winner?r.pot-s*(n-1):s};
+let claimTry=0;
+async function claimShare(r){const key=roomRef.id+'|'+r.ended;if(claimShare.k==key)return;claimShare.k=key;
+ try{await db.runTransaction(async t=>{const rs=await t.get(roomRef),us=await t.get(userRef),rr=rs.data(),u=us.data();
+  if(rr.status!='done'||rr.ended!=r.ended||!rr.winners.includes(me.uid)||rr.paid.includes(me.uid))return;
+  t.update(roomRef,{paid:[...rr.paid,me.uid]});
+  t.update(userRef,{balance:u.balance+shareOf(rr,me.uid),claimed:[...(u.claimed||[]),key],claimRoom:roomRef.id})});claimTry=0}
+ catch(e){if(++claimTry<4)setTimeout(()=>{claimShare.k=''},2000);toast(msg(e))}}
+
+// ----- throwing -----
+const hold={down:false,on:false,v:0,max:100,cnt:1,y0:0,x0:0,cx:0,top:0,step:8,cancel:false,timer:null};
+const tray=$('tray');
+function showHold(){const b=$('hold'),ante=R&&R.status=='ante';b.style.display='block';b.style.left=hold.cx+'px';b.style.top=hold.top+'px';b.className=hold.cancel?'cancel':'';
+ b.innerHTML=hold.cancel?'<div class="hn">✕</div><div class="hs">Release to cancel</div>':`<div class="hn">×${hold.cnt}</div><div class="hs">${ante?'Pays for '+hold.cnt+' player'+(hold.cnt>1?'s':''):inr(hold.v*hold.cnt)}</div><div class="hs">↑ more · ↓ fewer</div>`}
+function holdStart(){if(!hold.down||hold.on)return;clearTimeout(hold.timer);hold.on=true;
+ const tl=$('zone').getBoundingClientRect().top;hold.step=Math.min(40,Math.max(6,Math.max(200,hold.y0-tl)/Math.max(1,hold.max-1)));showHold()}
+tray.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('[data-v]');
+ if(!c||c.classList.contains('dis')||tray.classList.contains('off')||!R||hold.down)return;
+ e.preventDefault();const rc=c.getBoundingClientRect();
+ Object.assign(hold,{down:true,on:false,v:+c.dataset.v,cnt:1,y0:e.clientY,x0:e.clientX,cx:rc.left+rc.width/2,top:rc.top-130,cancel:false,
+  max:R.status=='ante'?Math.max(1,R.players.length-R.ante.length):100});
+ try{tray.setPointerCapture(e.pointerId)}catch(x){}
+ clearTimeout(hold.timer);hold.timer=setTimeout(holdStart,300)});
+tray.addEventListener('pointermove',e=>{if(!hold.down)return;const dy=hold.y0-e.clientY,dx=e.clientX-hold.x0;
+ if(!hold.on){if(Math.abs(dy)>14||Math.abs(dx)>14)holdStart();else return}
+ const raw=dy/hold.step,target=Math.min(hold.max,Math.max(1,1+Math.round(raw)));
+ if(target!=hold.cnt&&Math.abs(1+raw-hold.cnt)>.65){hold.cnt=target;try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}
+ hold.cancel=Math.abs(dx)>130;showHold()});
+const holdEnd=e=>{if(!hold.down)return;hold.down=false;clearTimeout(hold.timer);try{tray.releasePointerCapture(e.pointerId)}catch(x){}
+ const was=hold.on;hold.on=false;$('hold').style.display='none';
+ if(e.type=='pointercancel'){render();return}
+ if(was){if(!hold.cancel)commitThrow(hold.v,hold.cnt)}else commitThrow(hold.v,1);
+ render()};
+tray.addEventListener('pointerup',holdEnd);tray.addEventListener('pointercancel',holdEnd);
+tray.addEventListener('contextmenu',e=>e.preventDefault());
+function commitThrow(v,q){if(!R)return;if(R.status=='ante'&&q>1){const avail=R.players.filter(p=>p.uid!=me.uid&&!R.ante.includes(p.uid)).length;if(q-1>avail){toast(avail?'Only '+avail+' other player'+(avail>1?'s':'')+' still need'+(avail>1?'':'s')+' a pot. Choose '+(avail+1)+' chips or fewer.':'Everyone else has already put in a pot.');return}coverUI(q)}else doThrow(v,q,[])}
+function coverUI(q){const others=R.players.filter(p=>p.uid!=me.uid&&!R.ante.includes(p.uid));
+ modal(`<h2>Pay the pot for others</h2><div class="mut">You are putting in ${q} chips (${inr(q*10)}): your own pot plus ${q-1} other player${q>2?'s':''}. Select who.</div>
+ ${others.map(p=>`<label class="chk"><input type="checkbox" value="${esc(p.uid)}" onchange="coverChk(${q})"> ${esc(p.name)}</label>`).join('')}
+ <div style="display:flex;gap:10px;margin-top:12px"><button class="btn o" onclick="closeModal()">Cancel</button><button class="btn" id="cvb" style="flex:1" disabled onclick="coverGo(${q})">Throw</button></div>`)}
+window.coverChk=q=>{$('cvb').disabled=document.querySelectorAll('#mb input:checked').length!=q-1};
+window.coverGo=q=>{const fr=[...document.querySelectorAll('#mb input:checked')].map(i=>i.value);closeModal();doThrow(10,q,fr)};
+function doThrow(v,q,fr){const amt=v*q;
+ lock(()=>rtx((r,u)=>{
+  const bets=r.bets||{},acted=r.acted||[],others=fr||[];
+  if(r.status=='ante'){if(r.ante.includes(me.uid))throw Error('You have already put in your pot');if(v!=10)throw Error('The starting pot must be ₹10 chips');
+   if(q!=1+others.length||new Set(others).size!=others.length||others.some(x=>x==me.uid||!r.uids.includes(x)||r.ante.includes(x)))throw Error('Invalid pot selection')}
+  else if(r.status=='play'){if(r.turn!=me.uid)throw Error("It is not your turn");if(r.folded.includes(me.uid))throw Error('You have folded')}
+  else throw Error('Not allowed right now');
+  if(!(q>=1&&q<=100))throw Error('Invalid amount');
+  if(u.balance<amt)throw Error('Insufficient balance. You can take a loan from the Bank.');
+  const c={...r.contrib};c[me.uid]=(c[me.uid]||0)+amt;
+  const th={id:Date.now()+'-'+me.uid.slice(0,4),uid:me.uid,v,q};if(others.length)th.who=[me.uid,...others];
+  const o={throws:[...r.throws,th],contrib:c,pot:r.pot+amt};
+  if(r.status=='ante'){o.ante=[...r.ante,me.uid,...others];if(o.ante.length==r.players.length)o.status='play'}
+  else{const mine=(bets[me.uid]||0)+amt,m=maxBet(r),nb={...bets,[me.uid]:mine};
+   if(mine<m){o.bets=nb}
+   else{const ac=mine>m?[me.uid]:[...new Set([...acted,me.uid])];Object.assign(o,step(r,nb,ac,r.folded,{}))}}
+  return{r:o,u:{balance:u.balance-amt}}}))}
+
+// ----- game end -----
+function confetti(){const c=$('cd');c.querySelectorAll('.cf').forEach(e=>e.remove());const cols=['#cfa84e','#1f8a4f','#a3262c','#1c4f9c','#f3dc9a'];
+ for(let i=0;i<26;i++){const s=document.createElement('i');s.className='cf';s.style.cssText=`left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${Math.random()*1.2}s;animation-duration:${2+Math.random()*2}s`;c.appendChild(s)}}
+function hostWait(){if(!R||R.status!='done'||R.host!=me.uid)return;const id=hostWait.id=(hostWait.id||0)+1;
+ (function f(){if(hostWait.id!=id||!R||R.status!='done')return;
+  if((R.paid||[]).length>=(R.winners||[]).length){roomRef.update({status:'pick',throws:[],pot:0,contrib:{},folded:[],ante:[],bets:{},acted:[],round:1,starter:'',turn:'',winner:'',winners:[],paid:[],ended:0}).catch(e=>toast(msg(e)));return}
+  setTimeout(f,700)})()}
+async function finish(r){
+ const ws=r.winners||[r.winner],mine=(r.contrib||{})[me.uid]||0,net=(ws.includes(me.uid)?shareOf(r,me.uid):0)-mine,id=roomRef.id+'_'+r.ended;
+ const names=ws.map(u=>nm(r,u)).join(' & ');
+ if(!recorded[id]){recorded[id]=1;const upd={history:firebase.firestore.FieldValue.arrayUnion({id,room:roomRef.id,date:r.ended,players:r.players.map(p=>p.name),winner:names,pot:r.pot,net})};
+  if(U.warned&&overdue(U))upd.banned=true;try{await userRef.update(upd)}catch(e){}}
+ $('cdl').textContent=ws.length>1?'WINNERS':'WINNER';$('cdwn').textContent=names;
+ $('cdw').textContent=ws.length>1?'Split '+inr(r.pot)+' · '+inr(Math.floor(r.pot/ws.length))+' each':'Wins '+inr(r.pot);
+ confetti();ws.includes(me.uid)?sndWin():sndDing();$('cd').style.display='flex';
+ let n=5;$('cdn').textContent=n;const iv=setInterval(()=>{n--;$('cdn').textContent=Math.max(n,0);if(n<=0){clearInterval(iv);$('cd').style.display='none';cdFin=true;render();hostWait()}},1000)}
+
+// ----- database -----
+window.openDB=()=>{const h=[...(U.history||[])].sort((a,b)=>b.date-a.date);const o=owed();
+ $('dbc').innerHTML=`<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><b>${esc(U.name)}</b><div class="mut">${o?'Owes the bank '+inr(o)+' (5% interest included)'+(dueText()?'<br>'+dueText():''):'No loan pending'}</div></div>${o?'<button class="btn g" style="padding:10px 14px" onclick="payLoan()">Pay loan</button>':''}</div></div>`+
+ (h.length?`<div class="card">${h.map(g=>`<div class="gm"><b>${esc(g.room)}</b> <span class="mut">${new Date(g.date).toLocaleDateString()}</span><div class="mut">Players: ${g.players.map(esc).join(', ')}</div><div>Winner: ${esc(g.winner)} · Pot ${inr(g.pot)}</div><div class="${g.net>=0?'pos':'neg'}">You ${g.net>=0?'won':'lost'} ${inr(Math.abs(g.net))}</div></div>`).join('')}</div>`:`<div class="card mut" style="text-align:center">No games yet. Create or join a room to play.</div>`);
+ show('db')};
+window.payLoan=()=>lock(async()=>{
+ await db.runTransaction(async t=>{const s=await t.get(userRef),u=s.data(),o=Math.ceil(u.loan*105/100);
+  if(!(u.loan>0))throw Error('No loan to repay');if(u.balance<o)throw Error('You need '+inr(o)+' to repay your loan');
+  t.update(userRef,{balance:u.balance-o,loan:0,dueAt:0,warned:false})});
+ toast('Loan repaid');setTimeout(openDB,500)});
+// ----- bank -----
+window.openBank=from=>{bankFrom=from;paint();$('bamt').value='';show('bank')};
+window.closeBank=()=>show(bankFrom=='game'&&inGame?'game':'main');
+window.pickDays=d=>{$('bdays').value=d;document.querySelectorAll('.pill').forEach(b=>b.classList.toggle('on',+b.dataset.d==d))};
+window.qa=n=>{$('bamt').value=n;prevLoan()};
+window.prevLoan=()=>{const a=Math.floor(+$('bamt').value)||0;$('bprev').textContent=a>0?'Interest (5%): '+inr(a*.05)+'  ·  Total repayable: '+inr(Math.ceil(a*105/100)):''};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+window.takeLoan=()=>lock(async()=>{const a=Math.floor(+$('bamt').value);
+ if(!(a>=1))throw Error('Enter a valid amount');
+ if(U.loan>0)throw Error('Repay your current loan to the bank before taking another');
+ if(a>1000)throw Error('The daily limit is ₹1,000');
+ if(a+usedToday(U)>1000)throw Error('You can take '+inr(1000-usedToday(U))+' more today');
+ const days=+$('bdays').value;if(needsDue(U)&&!(days>=2&&days<=5))throw Error('Choose 2 to 5 days to repay');
+ let due=0,loanAfter=0,balAfter=0;
+ $('proc').style.display='flex';$('pbar').style.width='0';
+ try{
+  const steps=['Verifying your account…','Checking eligibility…','Approving your loan…','Crediting your account…'];
+  for(let i=0;i<steps.length;i++){$('pst').textContent=steps[i];$('pbar').style.width=(25*(i+1))+'%';await sleep(850)}
+  await db.runTransaction(async t=>{const s=await t.get(userRef),u=s.data(),used=usedToday(u);
+   if((u.loan||0)>0)throw Error('Repay your current loan to the bank before taking another');
+   if(a+used>1000)throw Error('The daily limit is ₹1,000');
+   const o={balance:u.balance+a,loan:(u.loan||0)+a};
+   if(needsDue(u)){if(!(days>=2&&days<=5))throw Error('Choose 2 to 5 days to repay');o.dueAt=Date.now()+days*864e5}
+   if(Date.now()<wsMs(u)+864e5)o.loanToday=used+a;else{o.windowStart=TS();o.loanToday=a}
+   due=o.dueAt||u.dueAt;loanAfter=o.loan;balAfter=o.balance;t.update(userRef,o)});
+ }finally{$('proc').style.display='none'}
+ $('bamt').value='';prevLoan();
+ modal(`<div class="rcpt"><div class="rok">✓</div><h2>Loan approved</h2>
+  <div class="rrow"><span>Amount credited</span><b>${inr(a)}</b></div>
+  <div class="rrow"><span>Reference</span><b>CB${Date.now().toString(36).toUpperCase()}</b></div>
+  <div class="rrow"><span>Repay by</span><b>${fmt(due)}</b></div>
+  <div class="rrow"><span>Total repayable (5% interest)</span><b>${inr(Math.ceil(loanAfter*105/100))}</b></div>
+  <div class="rrow"><span>New balance</span><b>${inr(balAfter)}</b></div>
+  <button class="btn" style="width:100%;margin-top:14px" onclick="closeModal()">Done</button></div>`)});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
